@@ -1,0 +1,1636 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="light dark" />
+<link rel="icon" href="data:," />
+<title>即時摘錄</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Noto+Sans+TC:wght@400;500;700;900&family=Noto+Serif+TC:wght@600;700;900&display=swap" rel="stylesheet">
+<style>
+  button, [role="button"], select, summary, input:not([type="checkbox"],[type="radio"]) { min-height: 2.25rem; }
+  :root{
+    --bg:#eceeeb; --surface:#fbfcfa; --surface2:#f1f3f0; --ink:#18211c; --muted:#5d6a62;
+    --line:#d3dad4; --line-strong:#b9c3bb;
+    --red:#cf3524; --red-dark:#a92618; --red-soft:#fbe9e6;
+    --teal:#0d6e63; --teal-soft:#e0efec;
+    --amber:#9a5b08; --amber-soft:#f7ecd4;
+    --violet:#5b4a9e; --violet-soft:#eae7f6;
+    --mark:#ffe58a;
+    --cap-bg:#101613; --cap-ink:#f2f5f2;
+    --tx-size:16.5px;
+    --shadow:0 1px 2px rgba(20,30,24,.06),0 8px 28px rgba(20,30,24,.07);
+    --radius:14px;
+  }
+  @media (prefers-color-scheme: dark){
+    :root{
+      --bg:#0f1411; --surface:#171e1a; --surface2:#1d2621; --ink:#e9efeb; --muted:#9fb0a5;
+      --line:#2b362f; --line-strong:#3d4b42;
+      --red:#e8543f; --red-dark:#cf3524; --red-soft:#3a201c;
+      --teal:#4cc2b2; --teal-soft:#17332f;
+      --amber:#e0aa4e; --amber-soft:#382d17;
+      --violet:#b3a6e8; --violet-soft:#292442;
+      --mark:#6b5a14;
+      --cap-bg:#090d0b; --cap-ink:#eef3ef;
+      --shadow:0 1px 2px rgba(0,0,0,.35),0 8px 28px rgba(0,0,0,.3);
+    }
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{
+    margin:0; background:var(--bg); color:var(--ink);
+    font-family:"Noto Sans TC",system-ui,-apple-system,"PingFang TC","Microsoft JhengHei",sans-serif;
+    line-height:1.55; -webkit-font-smoothing:antialiased;
+    padding-bottom:calc(84px + max(env(safe-area-inset-bottom,0px), var(--bottom-padding,0px)));
+  }
+  button{font:inherit; cursor:pointer; color:inherit}
+  button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible{outline:2px solid var(--teal); outline-offset:2px}
+  .wrap{max-width:1180px; margin:0 auto; padding:18px 16px 28px}
+
+  /* ---------- control deck ---------- */
+  .deck{background:var(--surface); border:1px solid var(--line); border-radius:18px; box-shadow:var(--shadow); padding:18px 20px 16px}
+  .deck-top{display:flex; flex-wrap:wrap; gap:10px 16px; align-items:center; justify-content:space-between}
+  .title-input{
+    flex:1 1 240px; min-width:0; border:none; background:transparent; color:var(--ink);
+    font-family:"Noto Serif TC",serif; font-size:clamp(22px,3.4vw,30px); font-weight:900; letter-spacing:.01em;
+    padding:2px 2px 6px; border-bottom:2px dashed var(--line-strong); border-radius:0;
+  }
+  .title-input::placeholder{color:var(--muted); opacity:.75}
+  .title-input:focus{outline:none; border-bottom-color:var(--teal)}
+  .status{display:flex; align-items:center; gap:8px; font-weight:700; font-size:14px; white-space:nowrap}
+  .dot{width:11px;height:11px;border-radius:50%;background:var(--line-strong);flex:none}
+  .status.live .dot{background:var(--red); animation:blink 1.15s ease-in-out infinite}
+  .status.paused .dot{background:var(--amber)}
+  @keyframes blink{0%,100%{opacity:1; box-shadow:0 0 0 0 rgba(207,53,36,.45)}50%{opacity:.55; box-shadow:0 0 0 7px rgba(207,53,36,0)}}
+  .deck-main{display:flex; flex-wrap:wrap; gap:16px 22px; align-items:center; margin-top:14px}
+  .rec-btn{
+    display:inline-flex; align-items:center; gap:11px; border:none; border-radius:999px;
+    background:var(--red); color:#fff; font-weight:900; font-size:17px; padding:13px 26px 13px 20px;
+    box-shadow:0 6px 18px rgba(207,53,36,.32); transition:background .15s, transform .1s;
+  }
+  .rec-btn:hover{background:var(--red-dark)}
+  .rec-btn:active{transform:scale(.98)}
+  .rec-btn svg{width:22px;height:22px;flex:none}
+  .rec-btn.recording{background:var(--ink); box-shadow:0 6px 18px rgba(0,0,0,.28)}
+  .ghost-btn{
+    display:inline-flex; align-items:center; gap:7px; border:1px solid var(--line-strong); background:var(--surface);
+    border-radius:999px; padding:9px 16px; font-weight:700; font-size:14px;
+  }
+  .ghost-btn:hover{border-color:var(--teal); color:var(--teal)}
+  .ghost-btn svg{width:16px;height:16px}
+  .ghost-btn[disabled]{opacity:.45; cursor:not-allowed}
+  .ghost-btn[disabled]:hover{border-color:var(--line-strong); color:inherit}
+  .ghost-btn.on{background:var(--teal-soft); border-color:var(--teal); color:var(--teal)}
+  .far-tips{
+    margin:12px 0 0; font-size:13.5px; line-height:1.7; color:var(--muted);
+    background:var(--surface2); border-radius:11px; padding:10px 14px;
+  }
+  .far-tips[hidden]{display:none}
+  .far-tips b{color:var(--teal)}
+  .level-label{font-size:13px; font-weight:900; white-space:nowrap; color:var(--muted)}
+  .level-label.weak{color:var(--amber)}
+  .level-label.ok{color:var(--teal)}
+  .meter.weak i{background:var(--amber)}
+  /* far mode: caption big enough to monitor pickup from across the table */
+  body.far .cap-cur{font-size:clamp(24px,4.2vw,34px)}
+  body.far .cap-prev{font-size:16px; -webkit-line-clamp:3}
+  .meter{display:flex; align-items:flex-end; gap:3px; height:34px; flex:1 1 160px; min-width:120px; max-width:340px}
+  .meter i{flex:1; background:var(--teal); border-radius:2px 2px 0 0; height:12%; min-height:3px; opacity:.85; transition:height .07s linear}
+  .meter.idle i{background:var(--line-strong); opacity:.6}
+  .stats{display:flex; gap:18px; flex-wrap:wrap; margin-left:auto}
+  .stat{text-align:right}
+  .stat b{display:block; font-family:"IBM Plex Mono",monospace; font-size:20px; font-weight:600; line-height:1.15; font-variant-numeric:tabular-nums}
+  .stat span{font-size:11.5px; color:var(--muted); letter-spacing:.14em}
+  .deck-sub{display:flex; flex-wrap:wrap; gap:10px 14px; align-items:center; margin-top:14px; padding-top:13px; border-top:1px solid var(--line)}
+  .deck-sub label{font-size:13.5px; font-weight:700; color:var(--muted); display:inline-flex; align-items:center; gap:8px}
+  select{
+    font:inherit; font-size:14px; font-weight:700; color:var(--ink); background:var(--surface2);
+    border:1px solid var(--line-strong); border-radius:9px; padding:6px 10px;
+  }
+  .hint{font-size:13px; color:var(--muted); margin:0}
+  .banner{
+    display:none; margin-top:14px; border-radius:11px; padding:12px 15px; font-size:14px; line-height:1.6;
+    background:var(--amber-soft); color:var(--ink); border:1px solid var(--amber);
+  }
+  .banner.show{display:block}
+  .banner b{color:var(--amber)}
+
+  /* ---------- mode switch + live caption + dictation ---------- */
+  .mode-switch{display:flex; gap:6px; background:var(--surface2); border:1px solid var(--line); border-radius:16px; padding:5px; margin-top:14px; flex-wrap:wrap}
+  .mode-switch button{flex:1 1 128px; border:none; background:transparent; border-radius:12px; padding:9px 8px; font-weight:900; font-size:15px; color:var(--muted)}
+  .mode-switch button.on{background:var(--ink); color:var(--bg)}
+  .mode-switch button .sub{display:block; font-size:11.5px; font-weight:500; opacity:.75; margin-top:1px}
+  .caption{
+    margin-top:12px; background:var(--cap-bg); color:var(--cap-ink);
+    border:1px solid var(--line-strong); border-radius:14px; padding:11px 16px 13px;
+  }
+  .cap-label{font-size:11px; font-weight:900; letter-spacing:.22em; opacity:.55; margin-bottom:3px}
+  .cap-prev{
+    margin:0; font-size:14.5px; line-height:1.6; opacity:.55;
+    display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden;
+  }
+  .cap-prev:empty{display:none}
+  .cap-cur{
+    margin:2px 0 0; font-size:clamp(19px,2.7vw,24px); font-weight:700; line-height:1.5;
+    min-height:1.5em; word-break:break-word;
+  }
+  .cap-cur .cap-placeholder{opacity:.45; font-weight:500; font-size:.78em}
+  .cap-cur .caret{color:var(--red); animation:caretBlink 1s steps(1) infinite}
+  @keyframes caretBlink{0%,55%{opacity:1}56%,100%{opacity:0}}
+  .dictation{margin-top:14px}
+  .dictation[hidden], .mic-only[hidden]{display:none !important}
+  .steps{display:flex; flex-wrap:wrap; gap:8px; margin:0 0 12px; padding:0; list-style:none}
+  .steps li{display:inline-flex; align-items:center; gap:8px; font-size:13.5px; font-weight:700; background:var(--teal-soft); border-radius:999px; padding:6px 14px 6px 7px}
+  .steps .n{display:inline-flex; align-items:center; justify-content:center; width:21px; height:21px; border-radius:50%; background:var(--teal); color:#fff; font-family:"IBM Plex Mono",monospace; font-size:12px; font-weight:600; flex:none}
+  .dictation textarea{
+    width:100%; font:inherit; font-size:17px; line-height:1.75; color:var(--ink);
+    background:var(--surface2); border:2px dashed var(--line-strong); border-radius:14px;
+    padding:14px 16px; resize:vertical; min-height:96px;
+  }
+  .dictation textarea:focus{outline:none; border-color:var(--teal); border-style:solid; background:var(--surface)}
+  .dictation .row{display:flex; flex-wrap:wrap; gap:10px; align-items:center; margin-top:11px}
+  .commit-btn{
+    display:inline-flex; align-items:center; gap:9px; border:none; border-radius:999px;
+    background:var(--teal); color:#fff; font-weight:900; font-size:15.5px; padding:11px 22px;
+  }
+  .commit-btn:hover{filter:brightness(1.08)}
+  .commit-btn[disabled]{opacity:.45; cursor:not-allowed}
+  .dictation .hint{flex:1 1 220px}
+
+  /* ---------- mobile tabs ---------- */
+  .tabs{display:none; gap:8px; margin:16px 0 0}
+  .tabs button{
+    flex:1; border:1px solid var(--line-strong); background:var(--surface); border-radius:11px;
+    padding:10px; font-weight:900; font-size:15px;
+  }
+  .tabs button.on{background:var(--ink); color:var(--bg); border-color:var(--ink)}
+  .tabs .badge[hidden]{display:none}
+  .tabs .badge{
+    display:inline-block; min-width:22px; padding:0 6px; margin-left:6px; border-radius:999px;
+    background:var(--red); color:#fff; font-size:12px; line-height:20px; vertical-align:1px;
+  }
+
+  /* ---------- panels ---------- */
+  .grid{display:grid; grid-template-columns:minmax(0,1.45fr) minmax(0,1fr); gap:16px; margin-top:16px; align-items:start}
+  .panel{background:var(--surface); border:1px solid var(--line); border-radius:18px; box-shadow:var(--shadow); overflow:hidden; position:relative}
+  .panel-head{
+    display:flex; flex-wrap:wrap; gap:8px 12px; align-items:center; justify-content:space-between;
+    padding:14px 18px 11px; border-bottom:1px solid var(--line);
+  }
+  .panel-head h2{margin:0; font-family:"Noto Serif TC",serif; font-size:19px; font-weight:900; letter-spacing:.02em}
+  .panel-head h2 small{font-family:"Noto Sans TC",sans-serif; font-size:12.5px; font-weight:500; color:var(--muted); margin-left:8px; letter-spacing:0}
+  .head-tools{display:flex; gap:8px; align-items:center; flex-wrap:wrap}
+  .search{
+    font:inherit; font-size:14px; color:var(--ink); background:var(--surface2);
+    border:1px solid var(--line-strong); border-radius:999px; padding:6px 14px; width:150px;
+  }
+  .mini-btn{
+    border:1px solid var(--line-strong); background:var(--surface); border-radius:999px;
+    padding:6px 13px; font-size:13px; font-weight:700; display:inline-flex; gap:6px; align-items:center;
+  }
+  .mini-btn:hover{border-color:var(--teal); color:var(--teal)}
+  .mini-btn.on{background:var(--teal-soft); border-color:var(--teal); color:var(--teal)}
+  .mini-btn svg{width:14px;height:14px}
+  .mini-btn.font-btn{padding:6px 10px; font-family:"IBM Plex Mono",monospace}
+
+  /* transcript */
+  .transcript{max-height:62vh; overflow-y:auto; padding:8px 18px 16px; scroll-behavior:smooth}
+  .seg{display:grid; grid-template-columns:52px minmax(0,1fr) auto; gap:4px 12px; padding:11px 8px; border-bottom:1px dashed var(--line); border-radius:8px}
+  .seg:last-child{border-bottom:none}
+  .seg.flash{background:var(--amber-soft)}
+  .seg .t{font-family:"IBM Plex Mono",monospace; font-size:12.5px; color:var(--muted); padding-top:4px; font-variant-numeric:tabular-nums}
+  .seg .txt{font-size:var(--tx-size); line-height:1.75; word-break:break-word; transition:color .25s}
+  .seg.live .txt{color:var(--muted)}
+  .seg.live .txt::after{content:"▍"; color:var(--red); animation:caretBlink 1s steps(1) infinite}
+  .seg.pinned .txt{font-weight:500}
+  .seg.salvaged .t{color:var(--amber); font-weight:700}
+  .seg mark{background:var(--mark); color:inherit; border-radius:3px; padding:0 1px}
+  .seg-actions{display:flex; gap:2px; opacity:0; transition:opacity .15s}
+  .seg:hover .seg-actions, .seg:focus-within .seg-actions{opacity:1}
+  @media (hover:none){ .seg-actions{opacity:.55} }
+  .icon-btn{
+    width:36px; height:36px; border:none; background:transparent; border-radius:9px;
+    display:inline-flex; align-items:center; justify-content:center; color:var(--muted);
+  }
+  .icon-btn:hover{background:var(--surface2); color:var(--ink)}
+  .icon-btn svg{width:17px;height:17px}
+  .icon-btn.pinned{color:var(--amber); opacity:1}
+  .seg-edit{grid-column:2/4}
+  .seg-edit textarea{
+    width:100%; font:inherit; font-size:16px; line-height:1.7; color:var(--ink);
+    background:var(--surface2); border:1px solid var(--teal); border-radius:10px; padding:9px 12px; resize:vertical;
+  }
+  .seg-edit .row{display:flex; gap:8px; margin-top:7px}
+  .interim{
+    display:none; grid-template-columns:52px minmax(0,1fr); gap:12px; padding:11px 8px;
+    color:var(--muted); font-size:var(--tx-size); line-height:1.75;
+  }
+  .interim.show{display:grid}
+  .interim .t{font-family:"IBM Plex Mono",monospace; font-size:12.5px; padding-top:4px}
+  .interim .txt::after{content:"▍"; color:var(--red); animation:caretBlink 1s steps(1) infinite}
+  .jump-pill{
+    display:none; position:absolute; left:50%; transform:translateX(-50%); bottom:14px; z-index:5;
+    border:none; border-radius:999px; background:var(--ink); color:var(--bg);
+    font-weight:900; font-size:13.5px; padding:9px 18px; box-shadow:var(--shadow);
+  }
+  .jump-pill.show{display:inline-flex}
+  .empty{padding:38px 22px 34px; text-align:center; color:var(--muted)}
+  .empty .big{font-family:"Noto Serif TC",serif; font-size:19px; font-weight:700; color:var(--ink); margin:0 0 8px}
+  .empty p{margin:0 auto; max-width:420px; font-size:14px; line-height:1.75}
+  .paste{border-top:1px solid var(--line); padding:14px 18px 16px; background:var(--surface2)}
+  .paste summary{cursor:pointer; font-weight:700; font-size:14px; padding:4px 0}
+  .paste textarea{
+    width:100%; margin-top:10px; font:inherit; font-size:15px; line-height:1.7; color:var(--ink);
+    background:var(--surface); border:1px solid var(--line-strong); border-radius:11px; padding:11px 13px; resize:vertical;
+  }
+  .paste .row{display:flex; flex-wrap:wrap; gap:10px; align-items:center; margin-top:10px}
+  .paste .hint{flex:1 1 200px}
+
+  /* highlights */
+  .filters{display:flex; flex-wrap:wrap; gap:7px; padding:13px 18px 4px}
+  .filters button{
+    border:1px solid var(--line-strong); background:var(--surface); border-radius:999px;
+    padding:6px 14px; font-size:13.5px; font-weight:700;
+  }
+  .filters button.on{background:var(--ink); color:var(--bg); border-color:var(--ink)}
+  .hl-list{padding:8px 12px 10px; max-height:44vh; overflow-y:auto}
+  .hl{display:grid; grid-template-columns:auto minmax(0,1fr); gap:3px 11px; padding:11px 8px; border-bottom:1px dashed var(--line); border-radius:8px}
+  .hl:last-child{border-bottom:none}
+  .hl .jump{
+    font-family:"IBM Plex Mono",monospace; font-size:12px; color:var(--teal); background:var(--teal-soft);
+    border:none; border-radius:7px; padding:3px 8px; height:fit-content; margin-top:2px; font-variant-numeric:tabular-nums;
+  }
+  .hl .jump:hover{text-decoration:underline}
+  .hl .txt{font-size:15.5px; line-height:1.7; word-break:break-word}
+  .tag{display:inline-block; font-size:11px; font-weight:900; letter-spacing:.08em; border-radius:5px; padding:1px 7px; margin-right:7px; vertical-align:2px}
+  .tag.key{background:var(--teal-soft); color:var(--teal)}
+  .tag.decision{background:var(--violet-soft); color:var(--violet)}
+  .tag.action{background:var(--amber-soft); color:var(--amber)}
+  .tag.pin{background:var(--red-soft); color:var(--red)}
+  .hl-empty{padding:26px 18px; color:var(--muted); font-size:14px; line-height:1.75; text-align:center}
+  .side-sec{border-top:1px solid var(--line); padding:13px 18px 16px}
+  .side-sec h3{margin:0 0 10px; font-size:13px; font-weight:900; letter-spacing:.16em; color:var(--muted)}
+  .chips{display:flex; flex-wrap:wrap; gap:7px}
+  .chip{
+    border:1px solid var(--line-strong); background:var(--surface2); border-radius:999px;
+    padding:5px 13px; font-size:13.5px; font-weight:700;
+  }
+  .chip:hover{border-color:var(--teal); color:var(--teal)}
+  .chip .n{font-family:"IBM Plex Mono",monospace; font-size:11.5px; color:var(--muted); margin-left:5px}
+  .chip.fact{cursor:default; font-family:"IBM Plex Mono","Noto Sans TC",monospace; font-weight:500}
+  .chip.fact:hover{border-color:var(--line-strong); color:inherit}
+  .side-empty{font-size:13.5px; color:var(--muted); margin:0}
+
+  /* export */
+  .export{
+    margin-top:16px; background:var(--surface); border:1px solid var(--line); border-radius:18px;
+    box-shadow:var(--shadow); padding:15px 18px; display:flex; flex-wrap:wrap; gap:10px; align-items:center;
+  }
+  .export .lbl{font-family:"Noto Serif TC",serif; font-weight:900; font-size:16px; margin-right:2px}
+  .export .spacer{flex:1}
+  .danger:hover{border-color:var(--red); color:var(--red)}
+  .confirm-bar{
+    display:none; width:100%; align-items:center; flex-wrap:wrap; gap:10px;
+    background:var(--red-soft); border:1px solid var(--red); border-radius:11px; padding:11px 14px; font-size:14px;
+  }
+  .confirm-bar.show{display:flex}
+  .confirm-bar .yes{background:var(--red); color:#fff; border-color:var(--red)}
+  .confirm-bar .yes:hover{color:#fff; background:var(--red-dark)}
+
+  /* bottom bar */
+  .bottombar{
+    position:fixed; left:0; right:0; bottom:0; z-index:40;
+    background:color-mix(in srgb, var(--surface) 92%, transparent); backdrop-filter:blur(10px);
+    border-top:1px solid var(--line);
+    padding:10px 16px calc(10px + max(env(safe-area-inset-bottom,0px), var(--bottom-padding,0px)));
+  }
+  .bottombar-in{max-width:1180px; margin:0 auto; display:flex; align-items:center; gap:14px}
+  .bb-rec{
+    display:inline-flex; align-items:center; gap:9px; border:none; border-radius:999px;
+    background:var(--red); color:#fff; font-weight:900; font-size:15.5px; padding:11px 22px 11px 17px; flex:none;
+  }
+  .bb-rec svg{width:19px;height:19px}
+  .bb-rec.recording{background:var(--ink)}
+  .bb-time{font-family:"IBM Plex Mono",monospace; font-size:17px; font-weight:600; font-variant-numeric:tabular-nums}
+  .bb-status{font-size:13px; color:var(--muted); font-weight:700; white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+  .bottombar .spacer{flex:1}
+  .toast{
+    position:fixed; left:50%; bottom:calc(96px + max(env(safe-area-inset-bottom,0px), var(--bottom-padding,0px)));
+    transform:translate(-50%,16px); z-index:50; background:var(--ink); color:var(--bg);
+    font-weight:700; font-size:14.5px; border-radius:999px; padding:11px 22px; opacity:0; pointer-events:none;
+    transition:opacity .2s, transform .2s; max-width:calc(100vw - 32px); text-align:center;
+  }
+  .toast.show{opacity:1; transform:translate(-50%,0)}
+
+  @media (max-width:860px){
+    .grid{grid-template-columns:minmax(0,1fr)}
+    .tabs{display:flex}
+    .panel{display:none}
+    .panel.active{display:block}
+    .transcript{max-height:56vh}
+    .hl-list{max-height:none}
+    .stats{margin-left:0}
+    .stat{text-align:left}
+    .meter{order:3; flex-basis:100%; max-width:none}
+    .search{width:118px}
+    .bb-status{display:none}
+  }
+  @media (prefers-reduced-motion: reduce){
+    *,*::before,*::after{animation-duration:.001s !important; transition-duration:.001s !important; scroll-behavior:auto !important}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <!-- control deck -->
+  <section class="deck" aria-label="錄音控制">
+    <div class="deck-top">
+      <input class="title-input" id="titleInput" type="text" placeholder="未命名摘錄（點此命名）" aria-label="摘錄標題" maxlength="60">
+      <div class="status" id="statusBox" aria-live="polite"><span class="dot"></span><span id="statusText">待機中</span></div>
+    </div>
+    <div class="mode-switch" role="group" aria-label="輸入方式">
+      <button type="button" id="modeDictationBtn" aria-pressed="false">鍵盤聽寫<span class="sub">免授權・即時逐字稿</span></button>
+      <button type="button" id="modeMicBtn" aria-pressed="false">麥克風辨識<span class="sub">需授權・電腦 Chrome 最穩</span></button>
+    </div>
+    <div class="caption" id="captionBox" aria-label="即時字幕">
+      <div class="cap-label">即時字幕</div>
+      <p class="cap-prev" id="capPrev"></p>
+      <p class="cap-cur" id="capCur"><span class="cap-placeholder">開始說話，字幕會即時出現在這裡</span></p>
+    </div>
+    <p class="far-tips" id="farTips"><b>遠距離容錯已開：</b>聽到的碎句會補記不漏、重點門檻放寬、字幕放大。收音本身靠擺放——手機麥克風（底部）朝向講者、墊高離開桌面、不要隔著筆電或文件；字幕沒動就是收不到，往講者挪一點。有 AirPods 或外接麥克風放在講者旁邊，效果比任何設定都好。</p>
+    <div class="dictation" id="dictationPanel" hidden>
+      <ol class="steps">
+        <li><span class="n">1</span>點下方輸入框</li>
+        <li><span class="n">2</span>點鍵盤上的麥克風圖示</li>
+        <li><span class="n">3</span>開始說話，逐字稿一句一句即時出現</li>
+      </ol>
+      <textarea id="dictationText" rows="3" placeholder="點這裡，再點鍵盤上的麥克風開始說話。說出的話會一句一句即時進逐字稿，上方字幕同步顯示，重點、決議、待辦自動整理。也可以直接打字。" aria-label="聽寫輸入框"></textarea>
+      <div class="row">
+        <button class="commit-btn" id="commitBtn" type="button" disabled>完成這段，清空輸入框</button>
+        <p class="hint">不用按任何按鈕，邊說邊進逐字稿。講久了輸入框會在停頓時自動清空分段（內容都在逐字稿裡，不會消失），避免長段聽寫中斷；也可以隨時手動按左邊按鈕。</p>
+      </div>
+    </div>
+    <div class="deck-main">
+      <button class="rec-btn mic-only" id="recBtn" type="button"></button>
+      <button class="ghost-btn" id="stopBtn" type="button" disabled>
+        <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="2"/></svg>
+        結束
+      </button>
+      <button class="ghost-btn on" id="farBtn" type="button" aria-pressed="true" title="遠距離容錯：碎句補記、自動重連、重點門檻放寬、字幕放大">遠距離模式</button>
+      <div class="meter idle mic-only" id="meter" aria-hidden="true"></div>
+      <span class="level-label mic-only" id="levelLabel">收音 —</span>
+      <div class="stats">
+        <div class="stat"><b id="statTime">00:00</b><span>經過時間</span></div>
+        <div class="stat"><b id="statChars">0</b><span>逐字稿字數</span></div>
+        <div class="stat"><b id="statHl">0</b><span>摘錄重點</span></div>
+      </div>
+    </div>
+    <div class="deck-sub mic-only">
+      <label>辨識語言
+        <select id="langSel" aria-label="辨識語言">
+          <option value="zh-TW" selected>中文（台灣）</option>
+          <option value="zh-CN">中文（簡體）</option>
+          <option value="zh-HK">中文（香港）</option>
+          <option value="en-US">English (US)</option>
+          <option value="ja-JP">日本語</option>
+          <option value="ko-KR">한국어</option>
+        </select>
+      </label>
+      <p class="hint">按下開始、允許麥克風後直接說話，字幕與逐字稿即時出現；辨識中斷會自動重連接續。音量條旁會顯示收音強度，顯示「太弱」就把麥克風朝向講者、墊高或再靠近一點。電腦 Chrome／Edge 的連續辨識最接近即時逐字稿；頁面嵌在 App 裡時授權常被擋，改用鍵盤聽寫。</p>
+    </div>
+    <div class="banner" id="banner" role="alert"></div>
+  </section>
+
+  <!-- mobile tabs -->
+  <div class="tabs" role="tablist" aria-label="檢視切換">
+    <button type="button" id="tabTranscript" class="on" role="tab" aria-selected="true">逐字稿</button>
+    <button type="button" id="tabHighlights" role="tab" aria-selected="false">重點摘錄<span class="badge" id="hlBadge" hidden>0</span></button>
+  </div>
+
+  <div class="grid">
+    <!-- transcript -->
+    <section class="panel active" id="panelTranscript" aria-label="即時逐字稿">
+      <div class="panel-head">
+        <h2>即時逐字稿<small id="segCount"></small></h2>
+        <div class="head-tools">
+          <input class="search" id="searchInput" type="search" placeholder="搜尋逐字稿" aria-label="搜尋逐字稿">
+          <button class="mini-btn font-btn" id="fontDownBtn" type="button" aria-label="逐字稿字級縮小">A−</button>
+          <button class="mini-btn font-btn" id="fontUpBtn" type="button" aria-label="逐字稿字級放大">A+</button>
+          <button class="mini-btn on" id="autoscrollBtn" type="button" aria-pressed="true">自動捲動</button>
+        </div>
+      </div>
+      <div class="transcript" id="transcriptBox">
+        <div class="empty" id="emptyState">
+          <p class="big">還沒有內容</p>
+          <p>用上方「鍵盤聽寫」或「麥克風辨識」說話，每一句話會帶著時間標記即時落在這裡；重要的句子同時被摘到右邊（手機版在「重點摘錄」分頁）。每一句都能標記、修改或刪除。</p>
+        </div>
+        <div id="segList"></div>
+        <div class="interim" id="interimBox"><span class="t" id="interimTime">00:00</span><span class="txt" id="interimText"></span></div>
+      </div>
+      <button class="jump-pill" id="jumpPill" type="button">有新內容，回到底部 ↓</button>
+      <details class="paste" id="pasteBox">
+        <summary>沒有麥克風？貼上文字也能摘錄</summary>
+        <textarea id="pasteText" rows="5" placeholder="把會議記錄、課程筆記或任何一段文字貼進來，按「加入並摘錄」，重點、決議與待辦會自動整理出來。"></textarea>
+        <div class="row">
+          <button class="ghost-btn" id="pasteBtn" type="button">加入並摘錄</button>
+          <p class="hint">貼上的文字會依句拆段，時間標記接續目前進度。</p>
+        </div>
+      </details>
+    </section>
+
+    <!-- highlights -->
+    <section class="panel" id="panelHighlights" aria-label="重點摘錄">
+      <div class="panel-head">
+        <h2>重點摘錄<small>邊聽邊整理</small></h2>
+      </div>
+      <div class="filters" id="filters" role="group" aria-label="摘錄分類篩選">
+        <button type="button" data-f="all" class="on">全部</button>
+        <button type="button" data-f="key">重點</button>
+        <button type="button" data-f="decision">決議</button>
+        <button type="button" data-f="action">待辦</button>
+        <button type="button" data-f="pin">我標記的</button>
+      </div>
+      <div class="hl-list" id="hlList"></div>
+      <div class="side-sec">
+        <h3>關鍵詞</h3>
+        <div class="chips" id="kwChips"><p class="side-empty">內容累積後，重複出現的主題詞會出現在這裡，點一下可回逐字稿定位。</p></div>
+      </div>
+      <div class="side-sec">
+        <h3>日期・數字・金額</h3>
+        <div class="chips" id="factChips"><p class="side-empty">提到的日期、時間、金額與百分比會自動收集在這裡。</p></div>
+      </div>
+    </section>
+  </div>
+
+  <!-- export -->
+  <section class="export" aria-label="匯出">
+    <span class="lbl">帶走這份摘錄</span>
+    <button class="ghost-btn" id="copyAllBtn" type="button">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+      複製全部
+    </button>
+    <button class="ghost-btn" id="copyHlBtn" type="button">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 21l-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></svg>
+      只複製重點
+    </button>
+    <button class="ghost-btn" id="dlMdBtn" type="button">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="M7 10l5 5 5-5"/><path d="M12 15V3"/></svg>
+      下載 Markdown
+    </button>
+    <button class="ghost-btn" id="dlTxtBtn" type="button">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="M7 10l5 5 5-5"/><path d="M12 15V3"/></svg>
+      下載逐字稿
+    </button>
+    <span class="spacer"></span>
+    <button class="ghost-btn danger" id="clearBtn" type="button">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
+      清除重來
+    </button>
+    <div class="confirm-bar" id="confirmBar">
+      <span>確定要清除全部逐字稿與摘錄嗎？還沒匯出的內容會消失。</span>
+      <button class="ghost-btn yes" id="confirmYes" type="button">確定清除</button>
+      <button class="ghost-btn" id="confirmNo" type="button">取消</button>
+    </div>
+    <p class="hint" style="width:100%;margin:2px 0 0">內容只留在這個頁面裡，離開或重新整理前記得先複製或下載。</p>
+  </section>
+</div>
+
+<!-- sticky bottom bar -->
+<div class="bottombar">
+  <div class="bottombar-in">
+    <button class="bb-rec" id="bbRecBtn" type="button"></button>
+    <span class="bb-time" id="bbTime">00:00</span>
+    <span class="bb-status" id="bbStatus">待機中</span>
+    <span class="spacer"></span>
+    <button class="ghost-btn" id="bbCopyBtn" type="button">複製重點</button>
+  </div>
+</div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+(function(){
+  "use strict";
+  var $ = function(id){ return document.getElementById(id); };
+
+  /* ---------------- state ---------------- */
+  var segments = [];          // {id, sec, text, pinned, live}
+  var nextId = 1;
+  var listening = false;      // mic recognition user intent
+  var finished = false;
+  var elapsedBase = 0;        // seconds accumulated before current run
+  var runStart = null;        // Date.now() of current run
+  var timerInt = null;
+  var recognition = null;
+  var restartTimer = null;
+  var netErrors = 0;
+  var autoscroll = true;
+  var nearBottom = true;
+  var hlFilter = "all";
+  var highlights = [];        // {segId, sec, text, cat}
+  var searchTerm = "";
+  var mode = "dictation";     // "dictation" (keyboard, no permission) | "mic"
+  var dictationSegIds = [];   // segment ids fed by the current dictation session, in order
+  var dictationPauseTimer = null;
+  var recomputeTimer = null;
+  var lastSessionTail = "";   // tail of the previous dictation session, for overlap dedupe
+  var pendingDedupe = false;
+  var lastFinalText = "", lastFinalAt = 0;
+  var wakeLock = null;
+  /* far-distance tolerance: on by default. The OS/browser owns pickup, so
+     this cannot amplify sound that never arrives; it salvages fragments,
+     reconnects faster, lowers highlight thresholds and enlarges captions. */
+  var farMode = true;
+  var pendingInterim = "";    // interim text not yet finalized (mic mode)
+  var lastResultAt = 0;       // last recognition result, for the watchdog
+  var watchdogInt = null;
+  var currentLevel = null;    // smoothed mic peak 0..1, null when unknown
+  var weakWarned = false;
+  var fontIdx = 1;
+  var FONT_SIZES = [15, 16.5, 18.5, 21];
+
+  var SR = window.SpeechRecognition || window.webkitSpeechRecognition || null;
+  // iOS 上另開 getUserMedia 音量表可能搶走辨識的麥克風，所以停用
+  var isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent)
+    || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+  var meterPending = false;
+  var interimSeen = "", interimSince = 0;  // 暫定文字最後一次變動
+  var flushingAt = 0;                      // 主動斷句中
+  var flushInt = null;
+
+  /* ---------------- icons ---------------- */
+  var ICON_MIC = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><path d="M12 19v3"/></svg>';
+  var ICON_PAUSE = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="5" y="4" width="5" height="16" rx="1.5"/><rect x="14" y="4" width="5" height="16" rx="1.5"/></svg>';
+  var ICON_PIN = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 21l-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></svg>';
+  var ICON_PIN_FILL = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M19 21l-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></svg>';
+  var ICON_EDIT = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 3a2.8 2.8 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5z"/></svg>';
+  var ICON_DEL = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg>';
+
+  /* ---------------- helpers ---------------- */
+  function fmt(sec){
+    sec = Math.max(0, Math.floor(sec));
+    var h = Math.floor(sec/3600), m = Math.floor((sec%3600)/60), s = sec%60;
+    var mm = (m<10?"0":"")+m, ss = (s<10?"0":"")+s;
+    return h>0 ? h+":"+mm+":"+ss : mm+":"+ss;
+  }
+  function nowSec(){
+    return elapsedBase + (runStart ? (Date.now()-runStart)/1000 : 0);
+  }
+  function esc(s){
+    return s.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
+  }
+  function segById(id){
+    for(var i=0;i<segments.length;i++) if(segments[i].id===id) return segments[i];
+    return null;
+  }
+  var toastTimer = null;
+  function toast(msg){
+    var t = $("toast"); t.textContent = msg; t.classList.add("show");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function(){ t.classList.remove("show"); }, 2400);
+  }
+  function showBanner(html){
+    var b = $("banner");
+    if(html){ b.innerHTML = html; b.classList.add("show"); }
+    else { b.innerHTML = ""; b.classList.remove("show"); }
+  }
+
+  /* ---------------- live caption ---------------- */
+  function setCaption(prev, cur){
+    $("capPrev").textContent = prev || "";
+    var box = $("capCur");
+    if(cur){
+      box.innerHTML = esc(cur) + '<span class="caret">▍</span>';
+    } else if(prev){
+      box.innerHTML = '<span class="cap-placeholder">繼續說，字幕會接著出現</span>';
+    } else {
+      box.innerHTML = '<span class="cap-placeholder">開始說話，字幕會即時出現在這裡</span>';
+    }
+  }
+  function captionFromSegments(){
+    // prev = last finalized sentence, cur = live tail if any
+    var last = segments[segments.length-1];
+    if(last && last.live){
+      var prevSeg = segments[segments.length-2];
+      setCaption(prevSeg ? prevSeg.text : "", last.text);
+    } else {
+      setCaption(last ? last.text : "", "");
+    }
+  }
+
+  /* ---------------- screen wake lock ---------------- */
+  function acquireWakeLock(){
+    if(wakeLock || !navigator.wakeLock || !navigator.wakeLock.request) return;
+    navigator.wakeLock.request("screen").then(function(lock){
+      wakeLock = lock;
+      lock.addEventListener("release", function(){ wakeLock = null; });
+    }).catch(function(){ /* blocked in some embeds; screen may sleep */ });
+  }
+  function releaseWakeLock(){
+    if(wakeLock){ wakeLock.release().catch(function(){}); wakeLock = null; }
+  }
+
+  /* ---------------- level meter ---------------- */
+  var meterEl = $("meter"), bars = [];
+  for(var i=0;i<28;i++){ var bar=document.createElement("i"); meterEl.appendChild(bar); bars.push(bar); }
+  var audioCtx=null, analyser=null, micStream=null, rafId=null;
+  function startMeter(){
+    if(isIOS){ $("levelLabel").textContent = "辨識中"; return; }
+    if(micStream || meterPending) return;  // 自動重連時不重複開啟
+    if(!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) return;
+    meterPending = true;
+    // Explicit processing so the level reading reflects what a far speaker
+    // actually delivers after gain/noise handling.
+    navigator.mediaDevices.getUserMedia({audio:{
+      echoCancellation:true, noiseSuppression:true, autoGainControl:true
+    }}).then(function(stream){
+      meterPending = false;
+      if(!listening){ stream.getTracks().forEach(function(t){t.stop();}); return; }
+      micStream = stream;
+      var AC = window.AudioContext || window.webkitAudioContext;
+      if(!AC) return;
+      audioCtx = new AC();
+      var src = audioCtx.createMediaStreamSource(stream);
+      analyser = audioCtx.createAnalyser();
+      analyser.fftSize = 512;
+      src.connect(analyser);
+      meterEl.classList.remove("idle");
+      var data = new Uint8Array(analyser.frequencyBinCount);
+      var wave = new Uint8Array(analyser.fftSize);
+      var lastLevelUi = 0;
+      var draw = function(){
+        if(!analyser) return;
+        analyser.getByteFrequencyData(data);
+        for(var j=0;j<bars.length;j++){
+          var v = data[Math.floor(j/bars.length*data.length*0.75)]/255;
+          bars[j].style.height = Math.max(8, v*100)+"%";
+        }
+        // Smoothed peak level drives the distance guidance label.
+        analyser.getByteTimeDomainData(wave);
+        var peak = 0;
+        for(var k=0;k<wave.length;k++){
+          var d = Math.abs(wave[k]-128)/128;
+          if(d > peak) peak = d;
+        }
+        currentLevel = Math.max(peak, (currentLevel || 0) * 0.94);
+        var now = Date.now();
+        if(now - lastLevelUi > 300){
+          lastLevelUi = now;
+          var lbl = $("levelLabel");
+          if(currentLevel < 0.03){
+            lbl.textContent = "收音太弱・再靠近講者";
+            lbl.className = "level-label mic-only weak";
+            meterEl.classList.add("weak");
+          } else if(currentLevel < 0.09){
+            lbl.textContent = "收音偏弱";
+            lbl.className = "level-label mic-only weak";
+            meterEl.classList.add("weak");
+          } else {
+            lbl.textContent = "收音清楚";
+            lbl.className = "level-label mic-only ok";
+            meterEl.classList.remove("weak");
+          }
+        }
+        rafId = requestAnimationFrame(draw);
+      };
+      draw();
+    }).catch(function(){ meterPending = false; /* meter is decorative; recognition reports real errors */ });
+  }
+  function stopMeter(){
+    if(rafId) cancelAnimationFrame(rafId); rafId=null;
+    if(micStream){ micStream.getTracks().forEach(function(t){t.stop();}); micStream=null; }
+    if(audioCtx){ audioCtx.close().catch(function(){}); audioCtx=null; }
+    analyser=null;
+    currentLevel = null;
+    meterEl.classList.add("idle");
+    meterEl.classList.remove("weak");
+    var lbl = $("levelLabel");
+    lbl.textContent = "收音 —";
+    lbl.className = "level-label mic-only";
+    bars.forEach(function(b){ b.style.height="12%"; });
+  }
+
+  /* ---------------- status / buttons / timer ---------------- */
+  function setStatus(kind, text){
+    var box = $("statusBox");
+    box.className = "status" + (kind==="live" ? " live" : kind==="paused" ? " paused" : "");
+    $("statusText").textContent = text;
+    $("bbStatus").textContent = text;
+  }
+  function syncButtons(){
+    var label, icon;
+    if(mode === "dictation"){
+      label = (elapsedBase>0 || segments.length) ? "繼續聽寫" : "開始聽寫";
+      icon = ICON_MIC;
+    }
+    else if(listening){ label="暫停"; icon=ICON_PAUSE; }
+    else if(elapsedBase>0 || segments.length){ label="繼續錄音"; icon=ICON_MIC; }
+    else { label="開始錄音"; icon=ICON_MIC; }
+    [$("recBtn"), $("bbRecBtn")].forEach(function(btn){
+      btn.innerHTML = icon + "<span>"+label+"</span>";
+      btn.classList.toggle("recording", listening);
+      btn.setAttribute("aria-label", label);
+    });
+    $("stopBtn").disabled = !(listening || runStart || elapsedBase>0 || segments.length);
+    $("commitBtn").disabled = !$("dictationText").value.trim();
+  }
+  function setMode(m){
+    mode = m;
+    $("modeDictationBtn").classList.toggle("on", m==="dictation");
+    $("modeMicBtn").classList.toggle("on", m==="mic");
+    $("modeDictationBtn").setAttribute("aria-pressed", String(m==="dictation"));
+    $("modeMicBtn").setAttribute("aria-pressed", String(m==="mic"));
+    $("dictationPanel").hidden = m !== "dictation";
+    Array.prototype.forEach.call(document.querySelectorAll(".mic-only"), function(el){
+      el.hidden = m !== "mic";
+    });
+    if(!listening){
+      if(runStart) setStatus("paused", "進行中");
+      else setStatus("", segments.length ? "已暫停" : "待機中");
+    }
+    syncButtons();
+  }
+  function setFarMode(on){
+    farMode = on;
+    document.body.classList.toggle("far", on);
+    $("farBtn").classList.toggle("on", on);
+    $("farBtn").setAttribute("aria-pressed", String(on));
+    $("farTips").hidden = !on;
+    if(segments.length) recompute(); // thresholds change with the mode
+  }
+  function tick(){
+    var t = fmt(nowSec());
+    $("statTime").textContent = t;
+    $("bbTime").textContent = t;
+    $("interimTime").textContent = t;
+  }
+  function startTimer(){
+    if(runStart) elapsedBase = nowSec();
+    runStart = Date.now();
+    clearInterval(timerInt);
+    timerInt = setInterval(tick, 250);
+    tick();
+    acquireWakeLock();
+  }
+  function stopTimer(){
+    elapsedBase = nowSec();
+    runStart = null;
+    clearInterval(timerInt);
+    tick();
+  }
+
+  /* ---------------- mic recognition ---------------- */
+  function buildRecognition(){
+    var rec = new SR();
+    rec.lang = $("langSel").value;
+    rec.continuous = true;
+    rec.interimResults = true;
+    rec.maxAlternatives = 1;
+    rec.onstart = function(){
+      // Only open the level meter after recognition holds the mic,
+      // so the two permission requests never race each other.
+      if(listening) startMeter();
+    };
+    rec.onresult = function(ev){
+      netErrors = 0;
+      lastResultAt = Date.now();
+      var interim = "";
+      for(var i=ev.resultIndex; i<ev.results.length; i++){
+        var r = ev.results[i];
+        var text = r[0].transcript.trim();
+        if(!text) continue;
+        if(r.isFinal){
+          // After an auto-restart some engines repeat the last final result.
+          var now = Date.now();
+          if(text === lastFinalText && now - lastFinalAt < 4000) continue;
+          lastFinalText = text; lastFinalAt = now;
+          weakWarned = false;
+          addSegment(text, nowSec());
+        }
+        else { interim += text; }
+      }
+      pendingInterim = interim;
+      if(interim !== interimSeen){ interimSeen = interim; interimSince = Date.now(); }
+      var box = $("interimBox");
+      if(interim){
+        $("interimText").textContent = interim;
+        box.classList.add("show");
+        var last = segments[segments.length-1];
+        setCaption(last ? last.text : "", interim);
+        scrollTranscript();
+      } else {
+        box.classList.remove("show");
+        captionFromSegments();
+      }
+    };
+    rec.onerror = function(ev){
+      if(ev.error === "aborted" || ev.error === "no-speech") return; // onend will restart
+      if(ev.error === "not-allowed" || ev.error === "service-not-allowed"){
+        listening = false; stopTimer(); stopMeter(); releaseWakeLock();
+        setMode("dictation");
+        setStatus("paused", "已切換聽寫模式");
+        showBanner("<b>麥克風權限被拒絕，已自動切換到免授權的鍵盤聽寫。</b>頁面嵌在 App 裡時授權通常會被擋，改設定也沒用；聽寫靠手機鍵盤本身，不用授權：點輸入框 → 點鍵盤麥克風圖示 → 開始說話，逐字稿一樣一句一句即時出現。");
+      } else if(ev.error === "audio-capture"){
+        listening = false; stopTimer(); stopMeter(); releaseWakeLock(); syncButtons();
+        setStatus("paused", "找不到麥克風");
+        showBanner("<b>找不到可用的麥克風。</b>請確認裝置有麥克風且未被其他程式占用，再重新開始。");
+      } else if(ev.error === "network"){
+        netErrors++;
+        if(netErrors >= 3){
+          listening = false; stopTimer(); stopMeter(); releaseWakeLock(); syncButtons();
+          setStatus("paused", "辨識服務連不上");
+          showBanner("<b>語音辨識服務連不上。</b>即時辨識需要網路，請確認連線後再按「繼續錄音」；已記錄的逐字稿不會消失。");
+        }
+      } else if(ev.error === "language-not-supported"){
+        listening = false; stopTimer(); stopMeter(); releaseWakeLock(); syncButtons();
+        setStatus("paused", "語言不支援");
+        showBanner("<b>目前瀏覽器不支援所選的辨識語言。</b>請換一個語言再試。");
+      }
+    };
+    rec.onend = function(){
+      $("interimBox").classList.remove("show");
+      // Far speakers often produce interim words the engine then drops
+      // without finalizing. Salvage them instead of losing the sentence.
+      var forced = flushingAt > 0;
+      flushingAt = 0;
+      if(pendingInterim.trim().length >= 1){
+        var frag = pendingInterim.trim();
+        var last = segments[segments.length-1];
+        if(frag !== lastFinalText && !(last && similar(last.text, frag))){
+          addSegment(frag, nowSec(), !forced);  // 主動斷句不標示為弱收音
+        }
+      }
+      pendingInterim = "";
+      interimSeen = "";
+      if(listening && rec === recognition){
+        // Chrome/Safari stop after silence or each utterance; restart fast
+        // so the transcript feels continuous — faster still in far mode,
+        // where every gap swallows quiet speech.
+        clearTimeout(restartTimer);
+        restartTimer = setTimeout(function(){
+          if(!listening) return;
+          recognition = buildRecognition();  // 每次用新物件，Safari 較穩定
+          try { recognition.start(); }
+          catch(e){ setTimeout(function(){ if(listening){ try{ recognition.start(); }catch(_){} } }, 500); }
+        }, netErrors ? 1000 : 80);
+      }
+    };
+    return rec;
+  }
+
+  /* Continuous recognition sometimes stalls silently (no result, no end),
+     which at a distance looks like "it stopped hearing me". If nothing has
+     arrived for a while, cycle the engine; onend restarts it and salvages
+     any pending fragment. Also nudge once if pickup is measurably weak. */
+  function startWatchdog(){
+    clearInterval(watchdogInt);
+    watchdogInt = setInterval(function(){
+      if(!listening){ clearInterval(watchdogInt); watchdogInt = null; return; }
+      if(Date.now() - lastResultAt < 12000) return;
+      lastResultAt = Date.now();
+      if(!weakWarned && currentLevel !== null && currentLevel < 0.03){
+        weakWarned = true;
+        toast("收音偏弱：把麥克風朝向講者、墊高離開桌面，或再靠近一點");
+      }
+      try { recognition.stop(); } catch(e){ /* onend will restart */ }
+    }, 4000);
+  }
+  /* 不等引擎自己定稿：暫定文字停頓 1.4 秒或累積太長就主動斷句 */
+  function startFlusher(){
+    clearInterval(flushInt);
+    flushInt = setInterval(function(){
+      if(!listening){ clearInterval(flushInt); return; }
+      var now = Date.now();
+      if(flushingAt){
+        if(now - flushingAt > 2000){ flushingAt = now; try{ recognition.abort(); }catch(e){} }
+        return;
+      }
+      if(!pendingInterim) return;
+      if(now - interimSince > 1400 || pendingInterim.length >= 90){
+        flushingAt = now;
+        try{ recognition.stop(); }catch(e){}
+      }
+    }, 250);
+  }
+  function startListening(){
+    if(!SR){
+      setMode("dictation");
+      showBanner("<b>這個瀏覽器不支援麥克風即時辨識，已切換到鍵盤聽寫。</b>點輸入框、用鍵盤麥克風說話即可，逐字稿即時出現。");
+      setStatus("paused", "已切換聽寫模式");
+      return;
+    }
+    showBanner("");
+    finished = false;
+    listening = true;
+    lastResultAt = Date.now();
+    pendingInterim = "";
+    flushingAt = 0; interimSeen = "";
+    startWatchdog();
+    startFlusher();
+    recognition = buildRecognition();
+    try { recognition.start(); }
+    catch(e){ /* ignore double-start */ }
+    startTimer();
+    setStatus("live", "聆聽中，說話吧");
+    syncButtons();
+  }
+  function pauseListening(){
+    listening = false;
+    clearInterval(watchdogInt); watchdogInt = null;
+    clearTimeout(restartTimer);
+    if(recognition){ try{ recognition.stop(); }catch(e){} }
+    stopTimer(); stopMeter(); releaseWakeLock();
+    $("interimBox").classList.remove("show");
+    captionFromSegments();
+    setStatus("paused", "已暫停");
+    syncButtons();
+  }
+  function finishListening(){
+    if(listening) pauseListening();
+    else if(runStart) stopTimer();
+    finalizeDictationSession(true);
+    releaseWakeLock();
+    finished = true;
+    setStatus("", segments.length ? "已結束，可匯出" : "待機中");
+    syncButtons();
+    if(segments.length) toast("已結束，重點整理好了，可以複製或下載");
+  }
+  document.addEventListener("visibilitychange", function(){
+    if(document.visibilityState !== "visible") return;
+    if(listening){
+      acquireWakeLock();
+      // Recognition often dies while the page is hidden; revive it.
+      clearTimeout(restartTimer);
+      try { recognition.start(); } catch(e){ /* still running */ }
+    } else if(runStart){
+      acquireWakeLock();
+    }
+  });
+
+  /* ---------------- keyboard dictation: live sentence stream ----------------
+     The textarea is the stream source. On every input we split its text
+     into sentences and map them onto transcript segments by index, so the
+     transcript grows sentence by sentence in real time — no commit button
+     needed. The last, still-growing sentence is the "live" tail. */
+  function splitStream(text){
+    var raw = text.match(/[^。！？!?；;\n]+[。！？!?；;]?/g) || [];
+    var out = [];
+    raw.forEach(function(piece){
+      piece = piece.trim();
+      if(!piece) return;
+      // Dictation often produces long comma-only run-ons; break them at
+      // commas so the transcript stays readable and highlights can work.
+      // Far mode breaks shorter: fragmentary input settles into usable
+      // pieces instead of one long unreliable run-on.
+      var maxLen = farMode ? 55 : 90, minCut = farMode ? 24 : 40;
+      while(piece.length > maxLen){
+        var cut = -1;
+        for(var i=minCut;i<maxLen && i<piece.length;i++){
+          if("，、：".indexOf(piece[i]) >= 0) cut = i;
+        }
+        if(cut < 0) break;
+        out.push(piece.slice(0, cut+1).trim());
+        piece = piece.slice(cut+1).trim();
+      }
+      if(piece) out.push(piece);
+    });
+    return out;
+  }
+  function stripOverlap(text){
+    // After an auto-clear, iOS dictation sometimes re-inserts the tail of
+    // the previous session. Drop the longest prefix that repeats it.
+    var max = Math.min(text.length, lastSessionTail.length);
+    for(var n=max; n>=4; n--){
+      if(text.slice(0,n) === lastSessionTail.slice(-n)) return text.slice(n);
+    }
+    return text;
+  }
+  function scheduleRecompute(){
+    clearTimeout(recomputeTimer);
+    recomputeTimer = setTimeout(recompute, 350);
+  }
+  function finalizeDictationSession(clearText){
+    clearTimeout(dictationPauseTimer);
+    dictationSegIds.forEach(function(id){
+      var seg = segById(id);
+      if(seg) seg.live = false;
+      var node = $("seg-"+id);
+      if(node) node.classList.remove("live");
+    });
+    if(clearText){
+      lastSessionTail = $("dictationText").value.slice(-160);
+      $("dictationText").value = "";
+      pendingDedupe = true;
+    }
+    dictationSegIds = [];
+    captionFromSegments();
+  }
+  function onDictationPause(){
+    // ~3s without input: the tail sentence settles (stops looking live and
+    // becomes eligible for highlights). If the box has grown long, clear it
+    // during the pause so long dictation doesn't bog down or get cut off.
+    var tailId = dictationSegIds[dictationSegIds.length-1];
+    if(tailId != null){
+      var seg = segById(tailId);
+      if(seg && seg.live){
+        seg.live = false;
+        var node = $("seg-"+tailId);
+        if(node) node.classList.remove("live");
+        captionFromSegments();
+        scheduleRecompute();
+      }
+    }
+    // 不在聽寫途中自動清空輸入框：改寫內容會讓 iPhone 聽寫中斷
+    if(runStart && !listening) setStatus("paused", "進行中，可繼續說");
+  }
+  $("dictationText").addEventListener("input", function(){
+    var text = this.value;
+    if(pendingDedupe && text.trim()){
+      var stripped = stripOverlap(text);
+      if(stripped !== text){ this.value = stripped; text = stripped; }
+      pendingDedupe = false;
+    }
+    var sentences = splitStream(text);
+    if(sentences.length){
+      finished = false;
+      if(!runStart && !listening) startTimer();
+      setStatus("live", "聽寫／輸入中");
+    }
+    // map sentences onto segments by index
+    sentences.forEach(function(sent, idx){
+      var id = dictationSegIds[idx];
+      var seg = id != null ? segById(id) : null;
+      if(!seg){
+        seg = { id: nextId++, sec: nowSec(), text: sent, pinned:false, live:false };
+        segments.push(seg);
+        dictationSegIds[idx] = seg.id;
+      } else {
+        seg.text = sent;
+      }
+      seg.live = idx === sentences.length - 1;
+    });
+    // user deleted text: drop surplus session segments
+    if(dictationSegIds.length > sentences.length){
+      var surplus = dictationSegIds.splice(sentences.length);
+      segments = segments.filter(function(s){ return surplus.indexOf(s.id) < 0; });
+    }
+    if(searchTerm) renderSegments(); else syncDictationDom();
+    captionFromSegments();
+    scrollTranscript();
+    syncButtons();
+    scheduleRecompute();
+    clearTimeout(dictationPauseTimer);
+    // Far mode settles sooner: a fragment that stops growing is treated as
+    // heard-and-kept quickly, so highlights keep up with broken input.
+    if(sentences.length) dictationPauseTimer = setTimeout(onDictationPause, farMode ? 1800 : 3000);
+  });
+  $("commitBtn").addEventListener("click", function(){
+    if(!dictationSegIds.length){ toast("先說一段話吧"); return; }
+    finalizeDictationSession(true);
+    renderSegments(); recompute(); syncButtons(); scrollTranscript();
+    setStatus("paused", "進行中，可繼續下一段");
+    toast("輸入框已清空，點它繼續聽寫下一段");
+    $("dictationText").focus();
+  });
+  function focusDictation(){
+    finished = false;
+    $("dictationText").focus();
+    $("dictationPanel").scrollIntoView({ behavior:"smooth", block:"center" });
+  }
+  $("modeDictationBtn").addEventListener("click", function(){
+    if(listening) pauseListening();
+    setMode("dictation");
+    showBanner("");
+  });
+  $("modeMicBtn").addEventListener("click", function(){
+    setMode("mic");
+    showBanner("");
+  });
+  $("farBtn").addEventListener("click", function(){
+    setFarMode(!farMode);
+    toast(farMode ? "遠距離模式已開：碎句補記、門檻放寬、字幕放大" : "遠距離模式已關");
+  });
+
+  $("recBtn").addEventListener("click", function(){ listening ? pauseListening() : startListening(); });
+  $("bbRecBtn").addEventListener("click", function(){
+    if(mode === "dictation") focusDictation();
+    else listening ? pauseListening() : startListening();
+  });
+  $("stopBtn").addEventListener("click", finishListening);
+  $("langSel").addEventListener("change", function(){
+    if(listening){
+      clearTimeout(restartTimer);
+      var old = recognition;
+      recognition = buildRecognition();
+      if(old){ old.onend = null; try{ old.stop(); }catch(e){} }
+      try{ recognition.start(); }catch(e){}
+      toast("辨識語言已切換");
+    }
+  });
+
+  /* ---------------- segments ---------------- */
+  function addSegment(text, sec, salvaged){
+    // Far mode: stitch short fragments arriving close together into one
+    // readable segment instead of a column of two-word shards.
+    var prev = segments[segments.length-1];
+    if(farMode && prev && !prev.live && dictationSegIds.indexOf(prev.id) < 0
+       && sec - prev.sec <= 8
+       && (prev.text.length < 24 || text.length < 10)
+       && prev.text.length + text.length <= 100){
+      var joiner = /[。！？!?；;，、：]$/.test(prev.text) ? "" : "，";
+      prev.text += joiner + text;
+      if(salvaged) prev.salvaged = true;
+      renderSegments();
+      recompute();
+      scrollTranscript();
+      return;
+    }
+    segments.push({ id: nextId++, sec: sec, text: text, pinned:false, live:false, salvaged: !!salvaged });
+    renderSegments();
+    recompute();
+    scrollTranscript();
+  }
+  function scrollTranscript(){
+    if(!autoscroll) return;
+    var box = $("transcriptBox");
+    if(nearBottom){
+      box.scrollTop = box.scrollHeight;
+      $("jumpPill").classList.remove("show");
+    } else if(segments.length){
+      $("jumpPill").classList.add("show");
+    }
+  }
+  $("transcriptBox").addEventListener("scroll", function(){
+    nearBottom = this.scrollHeight - this.scrollTop - this.clientHeight < 90;
+    if(nearBottom) $("jumpPill").classList.remove("show");
+  });
+  $("jumpPill").addEventListener("click", function(){
+    var box = $("transcriptBox");
+    nearBottom = true;
+    box.scrollTop = box.scrollHeight;
+    this.classList.remove("show");
+  });
+  function highlightSearch(text){
+    if(!searchTerm) return esc(text);
+    var out = "", rest = text;
+    while(true){
+      var i2 = rest.toLowerCase().indexOf(searchTerm.toLowerCase());
+      if(i2 < 0){ out += esc(rest); break; }
+      out += esc(rest.slice(0,i2)) + "<mark>" + esc(rest.slice(i2, i2+searchTerm.length)) + "</mark>";
+      rest = rest.slice(i2 + searchTerm.length);
+    }
+    return out;
+  }
+  function segHtml(s){
+    return '<div class="seg'+(s.pinned?" pinned":"")+(s.live?" live":"")+(s.salvaged?" salvaged":"")+'" data-id="'+s.id+'" id="seg-'+s.id+'"'+(s.salvaged?' title="收音弱時補記的碎句，內容請核對"':"")+'>'
+      + '<span class="t">'+fmt(s.sec)+'</span>'
+      + '<span class="txt">'+highlightSearch(s.text)+'</span>'
+      + '<span class="seg-actions">'
+      +   '<button type="button" class="icon-btn'+(s.pinned?" pinned":"")+'" data-act="pin" data-id="'+s.id+'" aria-label="'+(s.pinned?"取消標記":"標記為重點")+'" title="'+(s.pinned?"取消標記":"標記為重點")+'">'+(s.pinned?ICON_PIN_FILL:ICON_PIN)+'</button>'
+      +   '<button type="button" class="icon-btn" data-act="edit" data-id="'+s.id+'" aria-label="修改這句" title="修改這句">'+ICON_EDIT+'</button>'
+      +   '<button type="button" class="icon-btn" data-act="del" data-id="'+s.id+'" aria-label="刪除這句" title="刪除這句">'+ICON_DEL+'</button>'
+      + '</span></div>';
+  }
+  function renderSegments(){
+    var list = $("segList");
+    $("emptyState").style.display = segments.length ? "none" : "";
+    $("segCount").textContent = segments.length ? "共 " + segments.length + " 句" : "";
+    var visible = segments.filter(function(s){
+      return !searchTerm || s.text.toLowerCase().indexOf(searchTerm.toLowerCase()) >= 0;
+    });
+    if(segments.length && !visible.length){
+      list.innerHTML = '<div class="hl-empty">找不到包含「'+esc(searchTerm)+'」的句子。</div>';
+      return;
+    }
+    list.innerHTML = visible.map(segHtml).join("");
+  }
+  /* Incremental DOM sync for the dictation stream: rebuilding the whole
+     list on every dictated word would jank on long sessions. */
+  function syncDictationDom(){
+    $("emptyState").style.display = segments.length ? "none" : "";
+    $("segCount").textContent = segments.length ? "共 " + segments.length + " 句" : "";
+    var list = $("segList");
+    dictationSegIds.forEach(function(id){
+      var seg = segById(id);
+      if(!seg) return;
+      var node = $("seg-"+id);
+      if(!node){
+        var tmp = document.createElement("div");
+        tmp.innerHTML = segHtml(seg);
+        list.appendChild(tmp.firstChild);
+      } else {
+        var txtEl = node.querySelector(".txt");
+        if(txtEl && txtEl.textContent !== seg.text) txtEl.textContent = seg.text;
+        node.classList.toggle("live", !!seg.live);
+      }
+    });
+    // remove nodes whose segments were deleted from the stream
+    Array.prototype.forEach.call(list.querySelectorAll(".seg"), function(node){
+      if(!segById(+node.getAttribute("data-id"))) node.remove();
+    });
+  }
+  $("segList").addEventListener("click", function(ev){
+    var btn = ev.target.closest("button[data-act]");
+    if(!btn) return;
+    var id = +btn.getAttribute("data-id");
+    var seg = segById(id);
+    if(!seg) return;
+    var act = btn.getAttribute("data-act");
+    if(act === "pin"){
+      seg.pinned = !seg.pinned;
+      renderSegments(); recompute();
+      toast(seg.pinned ? "已標記，會出現在重點摘錄" : "已取消標記");
+    } else if(act === "del"){
+      if(dictationSegIds.indexOf(id) >= 0) finalizeDictationSession(true);
+      segments = segments.filter(function(s){ return s.id!==id; });
+      renderSegments(); recompute(); syncButtons(); captionFromSegments();
+      toast("已刪除這一句");
+    } else if(act === "edit"){
+      if(dictationSegIds.indexOf(id) >= 0) finalizeDictationSession(true);
+      renderSegments();
+      var row = $("seg-"+id);
+      if(!row || row.querySelector(".seg-edit")) return;
+      var edit = document.createElement("div");
+      edit.className = "seg-edit";
+      edit.innerHTML = '<textarea rows="3" aria-label="修改逐字稿"></textarea>'
+        + '<div class="row"><button type="button" class="mini-btn on" data-save>儲存</button>'
+        + '<button type="button" class="mini-btn" data-cancel>取消</button></div>';
+      edit.querySelector("textarea").value = seg.text;
+      row.appendChild(edit);
+      edit.querySelector("textarea").focus();
+      edit.querySelector("[data-cancel]").addEventListener("click", function(){ renderSegments(); });
+      edit.querySelector("[data-save]").addEventListener("click", function(){
+        var v = edit.querySelector("textarea").value.trim();
+        if(v){ seg.text = v; }
+        renderSegments(); recompute(); captionFromSegments();
+        toast("已更新，重點重新整理");
+      });
+    }
+  });
+  $("searchInput").addEventListener("input", function(){
+    searchTerm = this.value.trim();
+    renderSegments();
+  });
+  $("autoscrollBtn").addEventListener("click", function(){
+    autoscroll = !autoscroll;
+    this.classList.toggle("on", autoscroll);
+    this.setAttribute("aria-pressed", String(autoscroll));
+    if(autoscroll){ nearBottom = true; scrollTranscript(); }
+    else $("jumpPill").classList.remove("show");
+  });
+  function applyFontSize(){
+    document.documentElement.style.setProperty("--tx-size", FONT_SIZES[fontIdx]+"px");
+  }
+  $("fontDownBtn").addEventListener("click", function(){
+    if(fontIdx > 0){ fontIdx--; applyFontSize(); }
+  });
+  $("fontUpBtn").addEventListener("click", function(){
+    if(fontIdx < FONT_SIZES.length-1){ fontIdx++; applyFontSize(); }
+  });
+
+  /* paste mode */
+  $("pasteBtn").addEventListener("click", function(){
+    var raw = $("pasteText").value.trim();
+    if(!raw){ toast("先貼上一些文字吧"); return; }
+    finalizeDictationSession(true);
+    var parts = raw.split(/\n+/).map(function(p){ return p.trim(); }).filter(Boolean);
+    var base = Math.max(nowSec(), segments.length ? segments[segments.length-1].sec + 1 : 0);
+    parts.forEach(function(p, idx){
+      var sentences = splitSentences(p);
+      if(sentences.length <= 2){
+        segments.push({ id: nextId++, sec: base + idx*5, text: p, pinned:false, live:false });
+      } else {
+        for(var i=0;i<sentences.length;i+=2){
+          segments.push({ id: nextId++, sec: base + idx*5 + i*2.5, text: sentences.slice(i,i+2).join(""), pinned:false, live:false });
+        }
+      }
+    });
+    if(elapsedBase < base + parts.length*5) elapsedBase = base + parts.length*5;
+    $("pasteText").value = "";
+    renderSegments(); recompute(); syncButtons(); tick(); captionFromSegments();
+    nearBottom = true; scrollTranscript();
+    toast("已加入，重點整理好了");
+  });
+
+  /* ---------------- extraction ---------------- */
+  var CUES = [
+    [/重要|關鍵|核心|務必|切記|特別注意|注意|提醒|強調/, 3],
+    [/結論|總之|換句話說|也就是說|簡單來說|重點是|總結/, 3],
+    [/決定|決議|同意|通過|確定|採用|定案|取消|延期|改為/, 3],
+    [/需要|必須|應該|負責|截止|期限|待辦|追蹤|下一步|記得|請.{0,6}(完成|確認|提供|處理|回覆|寄出|安排)/, 2.5],
+    [/問題|風險|困難|挑戰|擔心|疑慮|爭議|錯誤|失敗/, 2],
+    [/預算|成本|金額|價格|費用|營收|利潤|成長|下降|增加|減少/, 2],
+    [/目標|計畫|規劃|策略|方案|建議|提案|方向/, 2],
+    [/因為|所以|因此|導致|造成|影響|結果/, 1.5],
+    [/首先|第一|第二|第三|最後|另外|此外/, 1],
+    [/\b(important|key|decision|decided|agreed|deadline|action|must|need to|budget|risk|conclusion|summary|next step)\b/i, 2.5]
+  ];
+  var ACTION_RE = /負責|待辦|截止|期限|追蹤|下一步|記得|需要|必須|請.{0,8}(完成|確認|提供|處理|回覆|寄出|安排|聯絡|提交)|安排|提交|聯絡|寄出|完成後|deadline|action item|to-?do|follow up/i;
+  var DECISION_RE = /決定|決議|結論|同意|通過|確定|採用|定案|取消|延期|改為|decided|agreed|conclusion/i;
+  var FACT_RE = /\d{4}[\/\-年]\d{1,2}([\/\-月]\d{1,2}日?)?|\d{1,2}月\d{1,2}日|\d{1,2}:\d{2}|\d{1,2}點(半|\d{1,2}分)?|NT\$[\d,]+|\$[\d,]+(\.\d+)?|[\d,]+(\.\d+)?\s*(元|萬元|億|%|％|公斤|公里|公尺|小時|分鐘|天|週|個月|年|人|件|台|倍)/g;
+  var STOP_CHARS = "的了是在和與及或我你他她它我們這那有沒有不也就都還會可以一個什麼怎麼因為所以但是如果然後已經對於關於進行通過被把讓從到對為以而之其此該等中上下裡內外前後時";
+
+  function splitSentences(text){
+    var parts = text.match(/[^。！？!?；;\n]+[。！？!?；;]?/g) || [text];
+    return parts.map(function(p){ return p.trim(); }).filter(function(p){ return p.length >= 2; });
+  }
+  function termCounts(){
+    var counts = {};
+    var all = segments.map(function(s){ return s.text; }).join("\n");
+    var runs = all.match(/[\u4e00-\u9fff]{2,}/g) || [];
+    runs.forEach(function(run){
+      for(var i=0;i<run.length-1;i++){
+        var bi = run.slice(i,i+2);
+        if(STOP_CHARS.indexOf(bi[0])>=0 || STOP_CHARS.indexOf(bi[1])>=0) continue;
+        counts[bi] = (counts[bi]||0)+1;
+      }
+    });
+    var words = all.match(/[A-Za-z][A-Za-z0-9\-]{2,}/g) || [];
+    var enStop = {the:1,and:1,for:1,that:1,this:1,with:1,from:1,have:1,will:1,are:1,was:1,you:1,our:1,can:1,all:1,not:1,but:1};
+    words.forEach(function(w){
+      var lw = w.toLowerCase();
+      if(enStop[lw]) return;
+      counts[w] = (counts[w]||0)+1;
+    });
+    return counts;
+  }
+  function scoreSentence(text, termList, counts){
+    var score = 0;
+    CUES.forEach(function(pair){ if(pair[0].test(text)) score += pair[1]; });
+    if(/\d/.test(text)) score += 2;
+    if(FACT_RE.test(text)) score += 1.5;
+    FACT_RE.lastIndex = 0;
+    if(/[？?]/.test(text)) score += 0.5;
+    for(var i=0;i<termList.length;i++){
+      var term = termList[i];
+      if(text.indexOf(term) >= 0) score += Math.min(2, counts[term] * 0.4);
+    }
+    var len = text.length;
+    // Far input arrives as short fragments; don't punish brevity as hard.
+    if(len < 6) score -= farMode ? 0.5 : 2;
+    else if(len >= (farMode ? 6 : 10) && len <= 70) score += 1;
+    else if(len > 110) score -= 1;
+    return score;
+  }
+  function similar(a, b){
+    var setA = {}, inter = 0, total = 0;
+    a.replace(/[，。！？!?；;、\s]/g,"").split("").forEach(function(c){ setA[c]=1; });
+    b.replace(/[，。！？!?；;、\s]/g,"").split("").forEach(function(c){
+      total++; if(setA[c]) inter++;
+    });
+    return total > 0 && inter/total > 0.85;
+  }
+  function recompute(){
+    var counts = termCounts();
+    var termList = Object.keys(counts).filter(function(k){ return counts[k] >= 2; });
+    var candidates = [];
+    segments.forEach(function(seg){
+      if(seg.live) return; // still being spoken; wait until it settles
+      if(seg.pinned){
+        candidates.push({ segId: seg.id, sec: seg.sec, text: seg.text, cat: "pin", score: 99 });
+      }
+      splitSentences(seg.text).forEach(function(sent){
+        var score = scoreSentence(sent, termList, counts);
+        var cat = DECISION_RE.test(sent) ? "decision" : ACTION_RE.test(sent) ? "action" : "key";
+        candidates.push({ segId: seg.id, sec: seg.sec, text: sent, cat: cat, score: score });
+      });
+    });
+    var totalSentences = candidates.filter(function(c){ return c.cat!=="pin"; }).length;
+    // Far mode lowers the bar across the board: a half-heard decision or
+    // deadline is still worth surfacing for the user to verify.
+    var threshold = (totalSentences <= 4 || farMode) ? 1.5 : 3;
+    var picked = candidates
+      .filter(function(c){ return c.cat==="pin" || c.score >= threshold || ((c.cat==="action"||c.cat==="decision") && c.score >= (farMode ? 1.5 : 2.5)); })
+      .sort(function(a,b){ return b.score - a.score; });
+    var chosen = [];
+    picked.forEach(function(c){
+      if(chosen.length >= (farMode ? 20 : 14)) return;
+      var dup = chosen.some(function(o){ return similar(o.text, c.text); });
+      if(!dup) chosen.push(c);
+    });
+    if(!chosen.length && totalSentences){
+      var best = candidates.filter(function(c){ return c.cat!=="pin"; })
+        .sort(function(a,b){ return b.score-a.score; })[0];
+      if(best && best.text.length >= 6) chosen.push(best);
+    }
+    highlights = chosen.sort(function(a,b){ return a.sec - b.sec || b.score - a.score; });
+    renderHighlights(counts);
+    updateStats();
+  }
+  var CAT_LABEL = { key:"重點", decision:"決議", action:"待辦", pin:"標記" };
+  function renderHighlights(counts){
+    var list = $("hlList");
+    var shown = highlights.filter(function(h){ return hlFilter==="all" || h.cat===hlFilter; });
+    if(!segments.length){
+      list.innerHTML = '<div class="hl-empty">開始說話或貼上文字後，<br>重點、決議與待辦會即時整理在這裡。</div>';
+    } else if(!shown.length){
+      var msg = hlFilter==="pin" ? "還沒有手動標記的句子。在逐字稿每一句右邊點書籤圖示，就能把那句收進來。"
+        : hlFilter==="all" ? "目前還沒抓到明顯的重點，繼續說下去，內容累積後會自動浮現。"
+        : "目前還沒有「"+CAT_LABEL[hlFilter]+"」類的內容。";
+      list.innerHTML = '<div class="hl-empty">'+msg+'</div>';
+    } else {
+      list.innerHTML = shown.map(function(h){
+        return '<div class="hl"><button type="button" class="jump" data-seg="'+h.segId+'" title="跳到逐字稿這一句">'+fmt(h.sec)+'</button>'
+          + '<span class="txt"><span class="tag '+h.cat+'">'+CAT_LABEL[h.cat]+'</span>'+esc(h.text)+'</span></div>';
+      }).join("");
+    }
+    var kw = Object.keys(counts)
+      .filter(function(k){ return counts[k] >= 2; })
+      .sort(function(a,b){ return counts[b]-counts[a] || b.length-a.length; });
+    kw = kw.slice(0, 12);
+    $("kwChips").innerHTML = kw.length
+      ? kw.map(function(k){
+          return '<button type="button" class="chip" data-kw="'+esc(k)+'">'+esc(k)+'<span class="n">×'+counts[k]+'</span></button>';
+        }).join("")
+      : '<p class="side-empty">內容累積後，重複出現的主題詞會出現在這裡，點一下可回逐字稿定位。</p>';
+    var facts = [], seenF = {};
+    segments.forEach(function(s){
+      var m = s.text.match(FACT_RE) || [];
+      m.forEach(function(f){
+        f = f.trim();
+        if(f && !seenF[f]){ seenF[f]=1; facts.push(f); }
+      });
+    });
+    FACT_RE.lastIndex = 0;
+    $("factChips").innerHTML = facts.length
+      ? facts.slice(0,14).map(function(f){ return '<span class="chip fact">'+esc(f)+'</span>'; }).join("")
+      : '<p class="side-empty">提到的日期、時間、金額與百分比會自動收集在這裡。</p>';
+  }
+  function updateStats(){
+    var chars = segments.reduce(function(n,s){ return n + s.text.length; }, 0);
+    $("statChars").textContent = chars.toLocaleString();
+    $("statHl").textContent = highlights.length;
+    var badge = $("hlBadge");
+    badge.textContent = highlights.length;
+    badge.hidden = highlights.length === 0;
+  }
+  $("hlList").addEventListener("click", function(ev){
+    var btn = ev.target.closest("button.jump");
+    if(!btn) return;
+    jumpToSegment(+btn.getAttribute("data-seg"));
+  });
+  $("kwChips").addEventListener("click", function(ev){
+    var chip = ev.target.closest("button[data-kw]");
+    if(!chip) return;
+    var kw = chip.getAttribute("data-kw");
+    $("searchInput").value = kw;
+    searchTerm = kw;
+    renderSegments();
+    switchTab("transcript");
+    var first = segments.filter(function(s){ return s.text.indexOf(kw)>=0; })[0];
+    if(first) jumpToSegment(first.id, true);
+    toast("已在逐字稿標出「"+kw+"」，清除搜尋可還原");
+  });
+  function jumpToSegment(id, keepSearch){
+    switchTab("transcript");
+    if(!keepSearch && searchTerm){
+      searchTerm = ""; $("searchInput").value = ""; renderSegments();
+    }
+    var row = $("seg-"+id);
+    if(!row) return;
+    nearBottom = false;
+    row.scrollIntoView({ behavior:"smooth", block:"center" });
+    row.classList.add("flash");
+    setTimeout(function(){ row.classList.remove("flash"); }, 1600);
+  }
+  $("filters").addEventListener("click", function(ev){
+    var btn = ev.target.closest("button[data-f]");
+    if(!btn) return;
+    hlFilter = btn.getAttribute("data-f");
+    Array.prototype.forEach.call(this.querySelectorAll("button"), function(b){
+      b.classList.toggle("on", b===btn);
+    });
+    renderHighlights(termCounts());
+  });
+
+  /* ---------------- tabs (mobile) ---------------- */
+  function switchTab(which){
+    var t = which === "transcript";
+    $("panelTranscript").classList.toggle("active", t);
+    $("panelHighlights").classList.toggle("active", !t);
+    $("tabTranscript").classList.toggle("on", t);
+    $("tabHighlights").classList.toggle("on", !t);
+    $("tabTranscript").setAttribute("aria-selected", String(t));
+    $("tabHighlights").setAttribute("aria-selected", String(!t));
+  }
+  $("tabTranscript").addEventListener("click", function(){ switchTab("transcript"); });
+  $("tabHighlights").addEventListener("click", function(){ switchTab("highlights"); });
+
+  /* ---------------- export ---------------- */
+  function title(){
+    return $("titleInput").value.trim() || "未命名摘錄";
+  }
+  function highlightsText(){
+    if(!highlights.length) return "";
+    var lines = [];
+    ["decision","action","key","pin"].forEach(function(cat){
+      var items = highlights.filter(function(h){ return h.cat===cat; });
+      if(!items.length) return;
+      lines.push("【"+CAT_LABEL[cat]+"】");
+      items.forEach(function(h){ lines.push("- ["+fmt(h.sec)+"] "+h.text); });
+      lines.push("");
+    });
+    return lines.join("\n").trim();
+  }
+  function transcriptText(){
+    return segments.map(function(s){ return "["+fmt(s.sec)+"] "+s.text; }).join("\n");
+  }
+  function fullMarkdown(){
+    var now = new Date();
+    var dateStr = now.getFullYear()+"/"+(now.getMonth()+1)+"/"+now.getDate()
+      + " " + (now.getHours()<10?"0":"")+now.getHours()+":"+(now.getMinutes()<10?"0":"")+now.getMinutes();
+    var md = "# "+title()+"\n\n- 日期："+dateStr+"\n- 時長："+fmt(nowSec())+"\n";
+    var hl = highlightsText();
+    if(hl) md += "\n## 重點摘錄\n\n"+hl+"\n";
+    md += "\n## 逐字稿\n\n"+transcriptText()+"\n";
+    return md;
+  }
+  function copyText(text, okMsg){
+    if(!text){ toast("還沒有內容可以複製"); return; }
+    function done(){ toast(okMsg); }
+    if(navigator.clipboard && navigator.clipboard.writeText){
+      navigator.clipboard.writeText(text).then(done).catch(function(){ fallback(); });
+    } else fallback();
+    function fallback(){
+      var ta = document.createElement("textarea");
+      ta.value = text; ta.style.position="fixed"; ta.style.opacity="0";
+      document.body.appendChild(ta); ta.select();
+      try { document.execCommand("copy"); done(); }
+      catch(e){ toast("複製失敗，請改用下載"); }
+      document.body.removeChild(ta);
+    }
+  }
+  function download(filename, text){
+    if(!segments.length){ toast("還沒有內容可以下載"); return; }
+    var blob = new Blob([text], { type:"text/plain;charset=utf-8" });
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement("a");
+    a.href = url; a.download = filename;
+    document.body.appendChild(a); a.click();
+    document.body.removeChild(a);
+    setTimeout(function(){ URL.revokeObjectURL(url); }, 1500);
+    toast("已下載 "+filename);
+  }
+  $("copyAllBtn").addEventListener("click", function(){
+    copyText(segments.length ? fullMarkdown() : "", "全部內容已複製");
+  });
+  function copyHl(){
+    var hl = highlightsText();
+    copyText(hl ? title()+"｜重點摘錄\n\n"+hl : "", "重點摘錄已複製");
+  }
+  $("copyHlBtn").addEventListener("click", copyHl);
+  $("bbCopyBtn").addEventListener("click", copyHl);
+  $("dlMdBtn").addEventListener("click", function(){ download(title()+".md", fullMarkdown()); });
+  $("dlTxtBtn").addEventListener("click", function(){
+    download(title()+"-逐字稿.txt", title()+"\n時長："+fmt(nowSec())+"\n\n"+transcriptText()+"\n");
+  });
+
+  /* clear */
+  $("clearBtn").addEventListener("click", function(){
+    if(!segments.length && !elapsedBase){ toast("目前是空的，不用清除"); return; }
+    $("confirmBar").classList.add("show");
+  });
+  $("confirmNo").addEventListener("click", function(){ $("confirmBar").classList.remove("show"); });
+  $("confirmYes").addEventListener("click", function(){
+    if(listening) pauseListening();
+    else if(runStart) stopTimer();
+    finalizeDictationSession(true);
+    releaseWakeLock();
+    segments = []; highlights = [];
+    elapsedBase = 0; finished = false;
+    lastFinalText = ""; lastSessionTail = ""; pendingDedupe = false;
+    pendingInterim = ""; weakWarned = false;
+    searchTerm = ""; $("searchInput").value = "";
+    nearBottom = true;
+    $("confirmBar").classList.remove("show");
+    renderSegments(); recompute(); syncButtons(); tick(); setCaption("", "");
+    setStatus("", "待機中");
+    showBanner("");
+    toast("已清除，可以重新開始");
+  });
+
+  /* ---------------- init ---------------- */
+  // Embedded pages (in-app webview, shared-link shell) usually cannot get
+  // microphone permission, so default to keyboard dictation there; it needs
+  // no permission and now streams sentence-by-sentence like a live
+  // transcript. Top-level pages get mic recognition.
+  var embedded = false;
+  try { embedded = window.self !== window.top; } catch(e){ embedded = true; }
+  if(!SR){
+    setMode("dictation");
+    showBanner("<b>這個瀏覽器不支援麥克風即時辨識，已切換到鍵盤聽寫。</b>iPhone 請改用 Safari 開啟，才能連續即時辨識。");
+  } else if(embedded){
+    setMode("dictation");
+    showBanner("<b>嵌入頁面無法使用即時辨識，目前是鍵盤聽寫。</b>要連續逐字稿，請把本頁放到 HTTPS 網址，直接用 Safari 開啟（不要在 App 內開）。");
+  } else {
+    setMode("mic");
+  }
+  applyFontSize();
+  setFarMode(true); // far-distance tolerance on by default
+  syncButtons(); tick(); recompute(); setCaption("", "");
+})();
+</script>
+</body>
+</html>
