@@ -370,7 +370,7 @@
       <textarea id="dictationText" rows="3" placeholder="點這裡，再點鍵盤上的麥克風開始說話。說出的話會一句一句即時進逐字稿，上方字幕同步顯示，重點、決議、待辦自動整理。也可以直接打字。" aria-label="聽寫輸入框"></textarea>
       <div class="row">
         <button class="commit-btn" id="commitBtn" type="button" disabled>完成這段，清空輸入框</button>
-        <p class="hint">不用按任何按鈕，邊說邊進逐字稿。講久了輸入框會在停頓時自動清空分段（內容都在逐字稿裡，不會消失），避免長段聽寫中斷；也可以隨時手動按左邊按鈕。</p>
+        <p class="hint">不用按任何按鈕，邊說邊進逐字稿。一段講完可手動按左邊按鈕分段。</p>
       </div>
     </div>
     <div class="deck-main">
@@ -831,7 +831,9 @@
         listening = false; stopTimer(); stopMeter(); releaseWakeLock();
         setMode("dictation");
         setStatus("paused", "已切換聽寫模式");
-        showBanner("<b>麥克風權限被拒絕，已自動切換到免授權的鍵盤聽寫。</b>頁面嵌在 App 裡時授權通常會被擋，改設定也沒用；聽寫靠手機鍵盤本身，不用授權：點輸入框 → 點鍵盤麥克風圖示 → 開始說話，逐字稿一樣一句一句即時出現。");
+        showBanner("<b>無法啟動語音辨識（錯誤代碼：" + ev.error + "）</b><br>" + (ev.error === "service-not-allowed"
+          ? "請確認 iPhone 的 Siri 與聽寫都已開啟，並用 Safari 開啟本頁。"
+          : "請到 Safari 的網站設定允許麥克風，再重新整理。"));
       } else if(ev.error === "audio-capture"){
         listening = false; stopTimer(); stopMeter(); releaseWakeLock(); syncButtons();
         setStatus("paused", "找不到麥克風");
